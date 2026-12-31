@@ -2,15 +2,17 @@ const P = window.Plan, KEY = 'williams-lifestyle', $ = (s) => document.querySele
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const PEOPLE = ['YSM', 'VZI'];
 // YSM has a gym membership only. VZI has gym and pool.
-const START = { YSM: { goal: 'gym' }, VZI: {} };
-const fresh = (name) => ({ version: 5, settings: { ...P.DEFAULTS, ...START[name] }, done: {}, tasks: [], weights: {}, hustle: {}, kpis: [] });
+const START = { YSM: { goal: 'gym', workStart: '10:00', workEnd: '18:00' }, VZI: {} };
+const fresh = (name) => ({ version: 6, settings: { ...P.DEFAULTS, ...START[name] }, done: {}, tasks: [], weights: {}, hustle: {}, kpis: [] });
 // Phones still on the first starter plan move to the new one. Changed settings are kept.
 const onOldPlan = ({ version, settings: s }) => !version && !!s && s.workStart === '09:00' && s.workEnd === '17:00' && s.goal === 'health' && s.hustle === 'test';
 function upgrade(saved, name) {
-  const next = { ...fresh(name), ...saved, version: 5, settings: { ...P.DEFAULTS, ...START[name], ...(onOldPlan(saved) ? {} : saved.settings) } };
+  const next = { ...fresh(name), ...saved, version: 6, settings: { ...P.DEFAULTS, ...START[name], ...(onOldPlan(saved) ? {} : saved.settings) } };
   // Desk stretches arrived in version 3, so switch them on once.
   if (!(saved.version >= 3) && !next.settings.life.includes('desk')) next.settings.life = [...next.settings.life, 'desk'];
   if (!(saved.version >= 5) && next.settings.goal === 'all') next.settings.goal = START[name].goal || 'all';
+  // YSM first started on VZI's work hours.
+  if (!(saved.version >= 6) && name === 'YSM' && next.settings.workStart === '08:00' && next.settings.workEnd === '16:30') Object.assign(next.settings, START.YSM, { goal: next.settings.goal });
   return next;
 }
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };

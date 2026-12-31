@@ -105,7 +105,7 @@
     const g = GOALS[s.goal].days[d];
     if (g) {
       const room = work ? ws - c - 45 - wake - 15 : 999;
-      place('workout', 'fitness', g.name, work ? (room >= g.min ? wake + 15 : we + c + 15) : wake + 105, g.min, 'Open Fitness for the exercises.');
+      place('workout', 'fitness', g.name, work ? (room >= g.min ? Math.max(wake + 15, ws - c - 60 - g.min) : we + c + 15) : wake + 105, g.min, 'Open Fitness for the exercises.');
       const gym = g.gym && out.find((b) => b.id === 'workout');
       if (gym) {
         Object.assign(gym, { title: 'Gym: ' + g.gym.name, min: g.gym.min });
