@@ -1,13 +1,16 @@
 const P = window.Plan, KEY = 'williams-lifestyle', $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const PEOPLE = ['YSM', 'VZI'];
-const fresh = () => ({ version: 4, settings: { ...P.DEFAULTS }, done: {}, tasks: [], weights: {}, hustle: {}, kpis: [] });
+// YSM has a gym membership only. VZI has gym and pool.
+const START = { YSM: { goal: 'gym' }, VZI: {} };
+const fresh = (name) => ({ version: 5, settings: { ...P.DEFAULTS, ...START[name] }, done: {}, tasks: [], weights: {}, hustle: {}, kpis: [] });
 // Phones still on the first starter plan move to the new one. Changed settings are kept.
 const onOldPlan = ({ version, settings: s }) => !version && !!s && s.workStart === '09:00' && s.workEnd === '17:00' && s.goal === 'health' && s.hustle === 'test';
-function upgrade(saved) {
-  const next = { ...fresh(), ...saved, version: 4, settings: { ...P.DEFAULTS, ...(onOldPlan(saved) ? {} : saved.settings) } };
+function upgrade(saved, name) {
+  const next = { ...fresh(name), ...saved, version: 5, settings: { ...P.DEFAULTS, ...START[name], ...(onOldPlan(saved) ? {} : saved.settings) } };
   // Desk stretches arrived in version 3, so switch them on once.
   if (!(saved.version >= 3) && !next.settings.life.includes('desk')) next.settings.life = [...next.settings.life, 'desk'];
+  if (!(saved.version >= 5) && next.settings.goal === 'all') next.settings.goal = START[name].goal || 'all';
   return next;
 }
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
@@ -15,7 +18,7 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
 function load(name) {
   let raw = store.get(`${KEY}:${name}`);
   if (!raw && !store.get(KEY + ':claimed') && (raw = store.get(KEY))) store.set(KEY + ':claimed', name);
-  try { return raw ? upgrade(JSON.parse(raw)) : fresh(); } catch { return fresh(); }
+  try { return raw ? upgrade(JSON.parse(raw), name) : fresh(name); } catch { return fresh(name); }
 }
 let who = store.get(KEY + ':who'), state = fresh();
 if (!PEOPLE.includes(who)) who = null; else state = load(who);
@@ -206,7 +209,7 @@ document.addEventListener('change', async (e) => {
   if (e.target.dataset.kpi) { const k = state.kpis.find((x) => x.id === e.target.dataset.kpi); if (e.target.value !== '') k.now = +e.target.value; save(); render(); }
   if (e.target.id === 'file' && e.target.files[0]) {
     try {
-      const x = upgrade(JSON.parse(await e.target.files[0].text())), s = x.settings;
+      const x = upgrade(JSON.parse(await e.target.files[0].text()), who), s = x.settings;
       if (!Array.isArray(x.tasks) || !Array.isArray(x.kpis) || !P.GOALS[s.goal] || !P.HUSTLES[s.hustle] || P.validate(s)) throw 0;
       state = x; save(); render(); toast('Copy loaded.');
     } catch { toast('That file is not a LifeStyle backup.'); }
