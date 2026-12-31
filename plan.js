@@ -18,11 +18,14 @@
     loB: { name: 'Lower body B', min: 60, ex: [lift('Deadlift', '3 × 5'), lift('Leg press', '3 × 10'), lift('Walking lunge', '3 × 10 each side'), move('Hanging knee raise', '3 × 12')] },
     easy: { name: 'Easy cardio', min: 40, ex: [move('Walk, cycle or jog', '35 min, able to talk'), move('Cool-down stretch', '5 min')] },
     hard: { name: 'Interval cardio', min: 40, ex: [move('Warm-up', '10 min easy'), move('Fast effort, then easy', '6 × 1 min fast, 2 min easy'), move('Cool-down', '10 min easy')] },
+    swim: { name: 'Pool swim', min: 40, ex: [move('Easy laps to warm up', '5 min'), move('Steady laps', '25 min, rest when you need to'), move('Slow laps to cool down', '5 min')] },
     long: { name: 'Long run', min: 75, ex: [move('Easy run', '45 min, add 5 min a week up to 70'), move('Stretch', '5 min')] },
     mob: { name: 'Mobility', min: 30, ex: [move('Hip flexor stretch', '2 × 45 sec each side'), move('Thoracic rotation', '2 × 10 each side'), move('Deep squat hold', '3 × 30 sec'), move('Hamstring stretch', '2 × 45 sec each side')] },
   };
+  // Gym first, then time to shower off and change, then the pool.
+  const thenPool = (w) => ({ name: w.name + ', then pool', gym: w, min: w.min + 20 + 30, ex: [...w.ex, move('Shower and change', '20 min'), move('Easy laps', '30 min, rest when you need to')] });
   const GOALS = {
-    all: { label: 'Health, fat loss and muscle', days: { 1: W.upA, 2: W.loA, 3: W.easy, 4: W.upB, 5: W.loB, 0: W.mob } },
+    all: { label: 'Health, fat loss and muscle', days: { 1: W.upA, 2: W.loA, 3: W.swim, 4: W.upB, 6: thenPool(W.loB), 0: W.mob } },
     health: { label: 'General health', days: { 1: W.fullA, 3: W.easy, 5: W.fullB, 0: W.mob } },
     fat: { label: 'Lose fat', days: { 1: W.fullA, 2: W.easy, 3: W.fullB, 5: W.fullC, 6: W.hard } },
     muscle: { label: 'Build muscle', days: { 1: W.upA, 2: W.loA, 4: W.upB, 5: W.loB } },
@@ -56,7 +59,7 @@
       ['Get sales', ['Improve the title and photos of the listing', 'Share it with 3 relevant groups that allow it', 'Ask first buyers what nearly stopped them']],
       ['Decide', ['Work out true profit per sale', 'Restock, change or stop, based on that number', 'Plan the next 4 weeks around the best seller']]] },
   };
-  const LIFE = { family: 'Partner and family', social: 'Friends', home: 'Home and admin', learning: 'Learning and rest', desk: 'Desk job breaks' };
+  const LIFE = { family: 'Partner and family', social: 'Friends', home: 'Home and admin', learning: 'Learning and rest', desk: 'Desk job stretches' };
   const DESK = [move('Hip flexor stretch', '45 sec each side'), move('Chest stretch in a doorway', '2 × 30 sec'), move('Neck side stretch', '30 sec each side'), move('Cat-cow for your back', '10 slow reps'), move('Glute bridge', '2 × 12')];
   const HABITS = ['Drink 2 litres of water', 'Walk 8,000 steps', 'Eat protein and veg each meal', 'Phone out of the bedroom'];
 
@@ -89,19 +92,7 @@
     add('start', 'rest', 'Wake up, water, plan the day', wake, 15, 'Pick the one thing that matters most today.');
     add('wind', 'rest', 'Wind down', bed - 30, 30, 'Screens off. Set out what you need for tomorrow.');
     if (work) {
-      // Desk job: split work around movement breaks, as long as an hour of work follows each one.
-      const breaks = has('desk') ? [
-        ['break1', 'Stand up and walk', 120, 10, 'Refill your water, then 10 squats and 10 shoulder rolls.'],
-        ['lunch', 'Lunch and a walk', 270, 30, 'Eat away from your desk, then walk for 15 minutes.'],
-        ['break2', 'Stand up and walk', 390, 10, 'Take the stairs, then 10 calf raises and a chest stretch.'],
-      ].filter(([, , at, min]) => ws + at + min + 60 <= we) : [];
-      let from = ws;
-      breaks.forEach(([id, title, at, min, note], i) => {
-        add('work' + (i || ''), 'work', 'Work', from, ws + at - from, i ? '' : 'Hardest task first. Stand up for phone calls.');
-        add(id, 'rest', title, ws + at, min, note);
-        from = ws + at + min;
-      });
-      add('work' + (breaks.length || ''), 'work', 'Work', from, we - from, breaks.length ? '' : 'Hardest task first. Take a real lunch break.');
+      add('work', 'work', 'Work', ws, we - ws, 'Hardest task first. Stand up for phone calls when you can.');
       if (c) { add('go', 'work', 'Travel to work', ws - c, c); add('back', 'work', 'Travel home', we, c); }
       const ready = Math.min(45, ws - c - wake - 15);
       if (ready >= 10) add('ready', 'rest', 'Breakfast and get ready', ws - c - ready, ready);
@@ -111,6 +102,12 @@
     if (g) {
       const room = work ? ws - c - 45 - wake - 15 : 999;
       place('workout', 'fitness', g.name, work ? (room >= g.min ? wake + 15 : we + c + 15) : wake + 105, g.min, 'Open Fitness for the exercises.');
+      const gym = g.gym && out.find((b) => b.id === 'workout');
+      if (gym) {
+        Object.assign(gym, { title: 'Gym: ' + g.gym.name, min: g.gym.min });
+        add('change', 'rest', 'Shower and change for the pool', gym.start + gym.min, 20);
+        add('swim', 'fitness', 'Pool swim', gym.start + gym.min + 20, 30, 'Easy laps. Rest when you need to.');
+      }
     }
     if (d === 5 && has('social')) place('social', 'life', 'See friends', 1110, 150, 'Book it by Wednesday.', 1020);
     else place('dinner', 'life', has('family') ? 'Dinner together' : 'Dinner', 1110, 45, '', 1020, bed - 30, true);
