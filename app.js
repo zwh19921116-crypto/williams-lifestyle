@@ -1,10 +1,13 @@
 const P = window.Plan, KEY = 'williams-lifestyle', $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const fresh = () => ({ version: 2, settings: { ...P.DEFAULTS }, done: {}, tasks: [], weights: {}, hustle: {} });
+const fresh = () => ({ version: 3, settings: { ...P.DEFAULTS }, done: {}, tasks: [], weights: {}, hustle: {} });
 // Phones still on the first starter plan move to the new one. Changed settings are kept.
 const onOldPlan = ({ version, settings: s }) => !version && !!s && s.workStart === '09:00' && s.workEnd === '17:00' && s.goal === 'health' && s.hustle === 'test';
 let state = fresh();
-try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) state = { ...state, ...saved, version: 2, settings: { ...P.DEFAULTS, ...(onOldPlan(saved) ? {} : saved.settings) } }; } catch {}
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) state = { ...state, ...saved, version: 3, settings: { ...P.DEFAULTS, ...(onOldPlan(saved) ? {} : saved.settings) } };
+  // Desk breaks arrived in version 3, so switch them on once.
+  if (saved && !(saved.version >= 3) && !state.settings.life.includes('desk')) state.settings.life = [...state.settings.life, 'desk'];
+} catch {}
 let tab = 'today', weekDay = new Date().getDay();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast('This browser is blocking storage, so ticks will not be kept.'); } };
 const dkey = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -68,6 +71,7 @@ const views = {
       const id = `ex${d}-${i}`, on = d === today;
       return `<li class="ex">${on ? check('block', id, isDone(id), e.name, e.sets) : `<span class="item"><span class="t">${e.name}<small>${e.sets}</small></span></span>`}${e.weight ? `<label><input type="number" inputmode="decimal" min="0" step="0.5" data-weight="${esc(e.name)}" value="${esc(state.weights[e.name] ?? '')}" aria-label="${esc(e.name)} weight">kg</label>` : ''}</li>`;
     }).join('')}</ul>`).join('')}
+    ${state.settings.life.includes('desk') ? `<h2>Desk stretch, every work day</h2><ul class="list">${P.DESK.map((e, i) => `<li>${check('block', 'desk' + i, isDone('desk' + i), e.name, e.sets)}</li>`).join('')}</ul>` : ''}
     <p class="mut" style="margin-top:16px">When you hit every rep with good form, add 2.5 kg next time. Stop if something hurts, and check with a doctor first if you have an injury or health condition.</p>`;
   },
   hustle() {

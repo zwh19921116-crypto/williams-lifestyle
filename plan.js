@@ -4,7 +4,7 @@
   const DEFAULTS = {
     workDays: [1, 2, 3, 4, 5], workStart: '08:00', workEnd: '16:30', commute: 30,
     wake: '06:00', bed: '22:30', goal: 'all', hustle: 'both',
-    life: ['family', 'social', 'home', 'learning'],
+    life: ['family', 'social', 'home', 'learning', 'desk'],
   };
   const lift = (n, s) => ({ name: n, sets: s, weight: true });
   const move = (n, s) => ({ name: n, sets: s });
@@ -56,7 +56,8 @@
       ['Get sales', ['Improve the title and photos of the listing', 'Share it with 3 relevant groups that allow it', 'Ask first buyers what nearly stopped them']],
       ['Decide', ['Work out true profit per sale', 'Restock, change or stop, based on that number', 'Plan the next 4 weeks around the best seller']]] },
   };
-  const LIFE = { family: 'Partner and family', social: 'Friends', home: 'Home and admin', learning: 'Learning and rest' };
+  const LIFE = { family: 'Partner and family', social: 'Friends', home: 'Home and admin', learning: 'Learning and rest', desk: 'Desk job breaks' };
+  const DESK = [move('Hip flexor stretch', '45 sec each side'), move('Chest stretch in a doorway', '2 × 30 sec'), move('Neck side stretch', '30 sec each side'), move('Cat-cow for your back', '10 slow reps'), move('Glute bridge', '2 × 12')];
   const HABITS = ['Drink 2 litres of water', 'Walk 8,000 steps', 'Eat protein and veg each meal', 'Phone out of the bedroom'];
 
   const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
@@ -88,7 +89,19 @@
     add('start', 'rest', 'Wake up, water, plan the day', wake, 15, 'Pick the one thing that matters most today.');
     add('wind', 'rest', 'Wind down', bed - 30, 30, 'Screens off. Set out what you need for tomorrow.');
     if (work) {
-      add('work', 'work', 'Work', ws, we - ws, 'Hardest task first. Take a real lunch break.');
+      // Desk job: split work around movement breaks, as long as an hour of work follows each one.
+      const breaks = has('desk') ? [
+        ['break1', 'Stand up and walk', 120, 10, 'Refill your water, then 10 squats and 10 shoulder rolls.'],
+        ['lunch', 'Lunch and a walk', 270, 30, 'Eat away from your desk, then walk for 15 minutes.'],
+        ['break2', 'Stand up and walk', 390, 10, 'Take the stairs, then 10 calf raises and a chest stretch.'],
+      ].filter(([, , at, min]) => ws + at + min + 60 <= we) : [];
+      let from = ws;
+      breaks.forEach(([id, title, at, min, note], i) => {
+        add('work' + (i || ''), 'work', 'Work', from, ws + at - from, i ? '' : 'Hardest task first. Stand up for phone calls.');
+        add(id, 'rest', title, ws + at, min, note);
+        from = ws + at + min;
+      });
+      add('work' + (breaks.length || ''), 'work', 'Work', from, we - from, breaks.length ? '' : 'Hardest task first. Take a real lunch break.');
       if (c) { add('go', 'work', 'Travel to work', ws - c, c); add('back', 'work', 'Travel home', we, c); }
       const ready = Math.min(45, ws - c - wake - 15);
       if (ready >= 10) add('ready', 'rest', 'Breakfast and get ready', ws - c - ready, ready);
@@ -118,6 +131,7 @@
       if (d === 0) place('learn', 'rest', 'Time off, nothing planned', 840, 150);
     }
     if (d === 0) place('review', 'home', 'Weekly review', 1170, 30, 'What worked, what slipped, what changes this week.');
+    if (work && has('desk')) place('stretch', 'rest', 'Desk stretch', bed - 40, 10, 'Hips, chest, neck and back. The moves are in Fitness.', we + c, bed - 30, true);
     out.sort((a, b) => a.start - b.start);
     return { blocks: out, missed };
   }
@@ -150,6 +164,6 @@
     L.push('END:VCALENDAR');
     return L.join('\r\n') + '\r\n';
   }
-  const api = { DAYS, DEFAULTS, GOALS, HUSTLES, LIFE, HABITS, mins, clock, validate, buildDay, buildWeek, toICS };
+  const api = { DAYS, DEFAULTS, GOALS, HUSTLES, LIFE, DESK, HABITS, mins, clock, validate, buildDay, buildWeek, toICS };
   if (typeof module !== 'undefined') module.exports = api; else root.Plan = api;
 })(this);
