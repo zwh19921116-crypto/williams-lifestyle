@@ -14,6 +14,7 @@ const dkey = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const isDone = (id, k = dkey()) => !!(state.done[k] || {})[id];
 const time = (m) => P.clock(m);
+const span = (m) => [m >= 60 && Math.floor(m / 60) + ' hr', m % 60 && m % 60 + ' min'].filter(Boolean).join(' ');
 let toastTimer;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => e.classList.remove('on'), 3500); }
 
@@ -45,7 +46,7 @@ const views = {
     <section class="now"><span class="mut">${head[0]}</span><strong>${esc(head[1])}</strong>${head[2] ? `<p>${esc(head[2])}</p>` : ''}${next && m >= a ? `<p class="mut">Next: ${esc(next.title)} at ${time(next.start)}</p>` : ''}</section>
     <h2>To do</h2><form class="add" data-form="task"><input name="t" aria-label="New task" placeholder="Add a task" maxlength="140" autocomplete="off"><button class="btn">Add</button></form>
     ${state.tasks.length ? `<ul class="list">${state.tasks.map((t) => `<li>${check('task', t.id, t.done, t.text)}</li>`).join('')}</ul>${state.tasks.some((t) => t.done) ? '<button class="btn alt wide" data-act="clear">Clear finished tasks</button>' : ''}` : '<p class="mut">Nothing extra to do. Your plan is below.</p>'}
-    <h2>Plan</h2><ul class="list">${blocks.map((b) => `<li class="c-${b.cat}">${check('block', b.id, isDone(b.id), b.title, b.min + ' min', `<time>${time(b.start)}</time><span class="bar"></span>`)}</li>`).join('')}</ul>
+    <h2>Plan</h2><ul class="list">${blocks.map((b) => `<li class="c-${b.cat}">${check('block', b.id, isDone(b.id), b.title, span(b.min), `<time>${time(b.start)}</time><span class="bar"></span>`)}</li>`).join('')}</ul>
     <h2>Daily habits</h2><ul class="list">${P.HABITS.map((h, i) => `<li>${check('block', 'habit' + i, isDone('habit' + i), h)}</li>`).join('')}</ul>`;
   },
   week() {
@@ -54,10 +55,10 @@ const views = {
     const names = { work: 'Work', fitness: 'Fitness', hustle: 'Hustle', life: 'People', home: 'Home', rest: 'Rest' };
     const missed = week.flatMap((x, d) => x.missed.map((t) => `${t} (${P.DAYS[d]})`));
     return `<h1>Your week</h1><div class="grid">${order.map((d) => `<button data-act="day" data-id="${d}" aria-pressed="${d === weekDay}">${P.DAYS[d]}<span class="col">${week[d].blocks.map((b) => `<i class="c-${b.cat}" style="${pos(b, 1)}"></i>`).join('')}</span></button>`).join('')}</div>
-    <div class="key">${Object.keys(names).filter((k) => total[k]).map((k) => `<span class="c-${k}">${names[k]} ${+(total[k] / 60).toFixed(1)} h</span>`).join('')}</div>
+    <div class="key">${Object.keys(names).filter((k) => total[k]).map((k) => `<span class="c-${k}">${names[k]} ${span(total[k])}</span>`).join('')}</div>
     ${missed.length ? `<p class="warn">No room for: ${esc(missed.join(', '))}. Change your times in Setup to fit them.</p>` : ''}
     <h2>${new Date(2023, 0, 1 + weekDay).toLocaleDateString('en-AU', { weekday: 'long' })}</h2>
-    <ul class="list">${blocks.map((b) => `<li class="item c-${b.cat}"><time>${time(b.start)}</time><span class="bar"></span><span class="t">${esc(b.title)}<small>${b.min} min${b.note ? '. ' + esc(b.note) : ''}</small></span></li>`).join('')}</ul>
+    <ul class="list">${blocks.map((b) => `<li class="item c-${b.cat}"><time>${time(b.start)}</time><span class="bar"></span><span class="t">${esc(b.title)}<small>${span(b.min)}${b.note ? '. ' + esc(b.note) : ''}</small></span></li>`).join('')}</ul>
     <h2>Put it in your calendar</h2><p>Adds every block as a repeating event with a 10 minute reminder.</p>
     <button class="btn wide" data-act="ics">Get calendar file</button>
     <p class="mut" style="margin-top:10px">iPhone: open the file and tap Add All. Google Calendar: on a computer, go to Settings, then Import. Import into a new calendar called LifeStyle, so you can delete it and import again if your plan changes.</p>`;
