@@ -1,4 +1,4 @@
-// The planner: turns William's setup answers into a repeating week. No dependencies.
+// The planner: turns each person's setup answers into a repeating week. No dependencies.
 (function (root) {
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const DEFAULTS = {
@@ -137,7 +137,7 @@
   const buildWeek = (s) => DAYS.map((_, d) => buildDay(s, d));
 
   // One repeating calendar event per distinct block, with a 10 minute reminder.
-  function toICS(s, now, tz) {
+  function toICS(s, now, tz, who = '') {
     const p = (n) => String(n).padStart(2, '0');
     const ymd = (d) => d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
     const text = (t) => t.replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\n/g, '\\n');
@@ -148,12 +148,12 @@
       groups.get(k).days.push(d);
     }));
     const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Williams LifeStyle//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Williams LifeStyle', 'X-WR-TIMEZONE:' + tz];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LifeStyle//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:LifeStyle ' + who, 'X-WR-TIMEZONE:' + tz];
     for (const b of groups.values()) {
       const first = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       while (!b.days.includes(first.getDay())) first.setDate(first.getDate() + 1);
       const at = (m) => ymd(first) + 'T' + clock(m).replace(':', '') + '00';
-      L.push('BEGIN:VEVENT', `UID:${b.id}-${b.days.join('')}@williams-lifestyle`, 'DTSTAMP:' + stamp,
+      L.push('BEGIN:VEVENT', `UID:${b.id}-${b.days.join('')}${who}@lifestyle`, 'DTSTAMP:' + stamp,
         `DTSTART;TZID=${tz}:${at(b.start)}`, `DTEND;TZID=${tz}:${at(b.start + b.min)}`,
         'RRULE:FREQ=WEEKLY;BYDAY=' + b.days.map((d) => DAYS[d].slice(0, 2).toUpperCase()).join(','),
         'SUMMARY:' + text(b.title));

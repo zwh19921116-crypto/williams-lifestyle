@@ -1,5 +1,5 @@
 // Network first, so updates show up straight away. The saved copy is used offline.
-const CACHE = 'williams-lifestyle-v1';
+const CACHE = 'lifestyle-v2';
 const FILES = ['./', 'index.html', 'styles.css', 'plan.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
