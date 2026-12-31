@@ -73,7 +73,7 @@ const views = {
       return `<li class="ex">${on ? check('block', id, isDone(id), e.name, e.sets) : `<span class="item"><span class="t">${e.name}<small>${e.sets}</small></span></span>`}${e.weight ? `<label><input type="number" inputmode="decimal" min="0" step="0.5" data-weight="${esc(e.name)}" value="${esc(state.weights[e.name] ?? '')}" aria-label="${esc(e.name)} weight">kg</label>` : ''}</li>`;
     }).join('')}</ul>`).join('')}
     ${state.settings.life.includes('desk') ? `<h2>Desk stretch, every work day</h2><ul class="list">${P.DESK.map((e, i) => `<li>${check('block', 'desk' + i, isDone('desk' + i), e.name, e.sets)}</li>`).join('')}</ul>` : ''}
-    <p class="mut" style="margin-top:16px">When you hit every rep with good form, add 2.5 kg next time. Stop if something hurts, and check with a doctor first if you have an injury or health condition.</p>`;
+    <p class="mut" style="margin-top:16px">Finish each set feeling you could do 2 or 3 more. When that gets easy, add a little weight. Stop if something hurts, and check with a doctor first if you have an injury or health condition.</p>`;
   },
   hustle() {
     const id = state.settings.hustle, h = P.HUSTLES[id], done = state.hustle[id] || {};

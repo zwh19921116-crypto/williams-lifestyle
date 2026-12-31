@@ -18,6 +18,8 @@
     loB: { name: 'Lower body B', min: 60, ex: [lift('Deadlift', '3 × 5'), lift('Leg press', '3 × 10'), lift('Walking lunge', '3 × 10 each side'), move('Hanging knee raise', '3 × 12')] },
     easy: { name: 'Easy cardio', min: 40, ex: [move('Walk, cycle or jog', '35 min, able to talk'), move('Cool-down stretch', '5 min')] },
     hard: { name: 'Interval cardio', min: 40, ex: [move('Warm-up', '10 min easy'), move('Fast effort, then easy', '6 × 1 min fast, 2 min easy'), move('Cool-down', '10 min easy')] },
+    modA: { name: 'Moderate full body A', min: 45, ex: [lift('Leg press', '2 × 12'), lift('Chest press machine', '2 × 12'), lift('Seated row', '2 × 12'), move('Plank', '2 × 30 sec')] },
+    modB: { name: 'Moderate full body B', min: 45, ex: [lift('Goblet squat', '2 × 12'), lift('Lat pulldown', '2 × 12'), lift('Dumbbell shoulder press', '2 × 10'), move('Glute bridge', '2 × 12')] },
     swim: { name: 'Pool swim', min: 40, ex: [move('Easy laps to warm up', '5 min'), move('Steady laps', '25 min, rest when you need to'), move('Slow laps to cool down', '5 min')] },
     long: { name: 'Long run', min: 75, ex: [move('Easy run', '45 min, add 5 min a week up to 70'), move('Stretch', '5 min')] },
     mob: { name: 'Mobility', min: 30, ex: [move('Hip flexor stretch', '2 × 45 sec each side'), move('Thoracic rotation', '2 × 10 each side'), move('Deep squat hold', '3 × 30 sec'), move('Hamstring stretch', '2 × 45 sec each side')] },
@@ -25,7 +27,7 @@
   // Gym first, then time to shower off and change, then the pool.
   const thenPool = (w) => ({ name: w.name + ', then pool', gym: w, min: w.min + 20 + 30, ex: [...w.ex, move('Shower and change', '20 min'), move('Easy laps', '30 min, rest when you need to')] });
   const GOALS = {
-    all: { label: 'Health, fat loss and muscle', days: { 1: W.upA, 2: W.loA, 3: W.swim, 4: W.upB, 6: thenPool(W.loB), 0: W.mob } },
+    all: { label: 'Moderate: health, fat loss and muscle', days: { 1: W.modA, 3: W.swim, 6: thenPool(W.modB), 0: W.mob } },
     health: { label: 'General health', days: { 1: W.fullA, 3: W.easy, 5: W.fullB, 0: W.mob } },
     fat: { label: 'Lose fat', days: { 1: W.fullA, 2: W.easy, 3: W.fullB, 5: W.fullC, 6: W.hard } },
     muscle: { label: 'Build muscle', days: { 1: W.upA, 2: W.loA, 4: W.upB, 5: W.loB } },
