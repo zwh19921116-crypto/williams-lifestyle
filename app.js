@@ -1,8 +1,10 @@
 const P = window.Plan, KEY = 'williams-lifestyle', $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const fresh = () => ({ settings: { ...P.DEFAULTS }, done: {}, tasks: [], weights: {}, hustle: {} });
+const fresh = () => ({ version: 2, settings: { ...P.DEFAULTS }, done: {}, tasks: [], weights: {}, hustle: {} });
+// Phones still on the first starter plan move to the new one. Changed settings are kept.
+const onOldPlan = ({ version, settings: s }) => !version && !!s && s.workStart === '09:00' && s.workEnd === '17:00' && s.goal === 'health' && s.hustle === 'test';
 let state = fresh();
-try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) state = { ...state, ...saved, settings: { ...P.DEFAULTS, ...saved.settings } }; } catch {}
+try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) state = { ...state, ...saved, version: 2, settings: { ...P.DEFAULTS, ...(onOldPlan(saved) ? {} : saved.settings) } }; } catch {}
 let tab = 'today', weekDay = new Date().getDay();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { toast('This browser is blocking storage, so ticks will not be kept.'); } };
 const dkey = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -79,7 +81,7 @@ const views = {
     const s = state.settings;
     const chips = (type, name, opts, on) => `<div class="chips">${opts.map(([v, l]) => `<label><input type="${type}" name="${name}" value="${v}" ${on(v) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
     const pairs = (o) => Object.entries(o).map(([k, v]) => [k, v.label || v]);
-    return `<h1>Setup</h1><p class="mut">Change your answers and the whole week is planned again.</p><form data-form="setup">
+    return `<h1>Setup</h1><p class="mut">Your plan is already set. Only use this page if your routine changes.</p><form data-form="setup">
     <fieldset><legend>Work days</legend>${chips('checkbox', 'workDays', [1, 2, 3, 4, 5, 6, 0].map((d) => [d, P.DAYS[d]]), (v) => s.workDays.includes(v))}</fieldset>
     <fieldset><legend>Times</legend><div class="two">
     ${[['workStart', 'Work starts'], ['workEnd', 'Work ends'], ['wake', 'Wake up'], ['bed', 'Bedtime']].map(([k, l]) => `<label>${l}<input type="time" name="${k}" value="${s[k]}" required></label>`).join('')}

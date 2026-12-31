@@ -2,8 +2,8 @@
 (function (root) {
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const DEFAULTS = {
-    workDays: [1, 2, 3, 4, 5], workStart: '09:00', workEnd: '17:00', commute: 30,
-    wake: '06:00', bed: '22:30', goal: 'health', hustle: 'test',
+    workDays: [1, 2, 3, 4, 5], workStart: '08:00', workEnd: '16:30', commute: 30,
+    wake: '06:00', bed: '22:30', goal: 'all', hustle: 'both',
     life: ['family', 'social', 'home', 'learning'],
   };
   const lift = (n, s) => ({ name: n, sets: s, weight: true });
@@ -22,6 +22,7 @@
     mob: { name: 'Mobility', min: 30, ex: [move('Hip flexor stretch', '2 × 45 sec each side'), move('Thoracic rotation', '2 × 10 each side'), move('Deep squat hold', '3 × 30 sec'), move('Hamstring stretch', '2 × 45 sec each side')] },
   };
   const GOALS = {
+    all: { label: 'Health, fat loss and muscle', days: { 1: W.upA, 2: W.loA, 3: W.easy, 4: W.upB, 5: W.loB, 0: W.mob } },
     health: { label: 'General health', days: { 1: W.fullA, 3: W.easy, 5: W.fullB, 0: W.mob } },
     fat: { label: 'Lose fat', days: { 1: W.fullA, 2: W.easy, 3: W.fullB, 5: W.fullC, 6: W.hard } },
     muscle: { label: 'Build muscle', days: { 1: W.upA, 2: W.loA, 4: W.upB, 5: W.loB } },
@@ -29,6 +30,11 @@
   };
   // Four weeks, three sessions each: Tuesday, Thursday, Saturday.
   const HUSTLES = {
+    both: { label: 'Current business and new ideas', titles: { 2: 'Current business', 4: 'Current business', 6: 'New side hustle' }, weeks: [
+      ['See where you stand', ['Write down last month\u2019s enquiries, sales and income', 'Pick the one number to grow this month and list 5 ways to do it', 'New idea: list 20 problems people would pay to fix']],
+      ['Bring in customers', ['Contact 10 past customers or warm leads', 'Ask 3 happy customers for a review or referral', 'New idea: choose the best 3 and write who would pay for each']],
+      ['Save time', ['List every weekly job and mark what can be automated', 'Automate or template the most repetitive one', 'New idea: talk to 5 possible customers']],
+      ['Review and decide', ['Check your number and keep what worked', 'Plan next month\u2019s 3 most useful jobs', 'New idea: show a priced offer to 10 people, then keep it or drop it']]] },
     test: { label: 'Find an idea', weeks: [
       ['Look for ideas', ['List 20 problems people already ask you for help with', 'Score each for demand, speed to first sale and enjoyment', 'Pick the best 3 and write who would pay for each']],
       ['Ask real people', ['Write 5 questions about the problem, without pitching', 'Talk to 5 possible customers', 'Drop the weakest idea and note the exact words people used']],
@@ -95,8 +101,9 @@
     }
     if (d === 5 && has('social')) place('social', 'life', 'See friends', 1110, 150, 'Book it by Wednesday.', 1020);
     else place('dinner', 'life', has('family') ? 'Dinner together' : 'Dinner', 1110, 45, '', 1020, bed - 30, true);
-    if (d === 2 || d === 4) place('hustle', 'hustle', 'Side hustle', 1170, 90, 'Open Hustle for the next task.');
-    if (d === 6) place('hustle', 'hustle', 'Side hustle, long session', 600, 120, 'Open Hustle for the next task.');
+    const hustleName = (HUSTLES[s.hustle].titles || {})[d] || (d === 6 ? 'Side hustle, long session' : 'Side hustle');
+    if (d === 2 || d === 4) place('hustle', 'hustle', hustleName, 1170, 90, 'Open Hustle for the next task.');
+    if (d === 6) place('hustle', 'hustle', hustleName, 600, 120, 'Open Hustle for the next task.');
     if (has('family')) {
       if (d === 3) place('family', 'life', 'Date night or family time', 1170, 105);
       if (d === 6) place('family', 'life', 'Family time', 840, 180);
