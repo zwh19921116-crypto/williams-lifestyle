@@ -6,6 +6,22 @@
     wake: '06:00', bed: '22:30', goal: 'all', hustle: 'both',
     life: ['family', 'social', 'home', 'learning', 'desk'],
   };
+  // Careful starting loads as a share of body weight: [man, woman, smallest step in kg, 'each' for one dumbbell or 'bar' for a 20 kg barbell].
+  const LOADS = { legpress: [.8, .6, 5], legext: [.3, .22, 2.5], legcurl: [.25, .18, 2.5], chestpress: [.35, .2, 2.5], shoulderpress: [.22, .13, 2.5], row: [.4, .27, 2.5], pulldown: [.4, .27, 2.5], pushdown: [.16, .1, 2.5], facepull: [.12, .08, 2.5],
+    goblet: [.15, .12, 1], squat: [.45, .32, 2.5, 'bar'], rdl: [.4, .3, 2.5, 'bar'], deadlift: [.55, .4, 2.5, 'bar'], bench: [.4, .22, 2.5, 'bar'], press: [.25, .15, 2.5, 'bar'], incline: [.11, .06, 1, 'each'], seatpress: [.09, .05, 1, 'each'], onerow: [.15, .1, 1],
+    curl: [.08, .045, 1, 'each'], lateral: [.045, .025, 1, 'each'], calf: [.1, .08, 1, 'each'], lunge: [.06, .04, 1, 'each'], carry: [.2, .15, 1, 'each'] };
+  /* Suggested weight for one exercise. log holds past lifts as [{ d: days ago, v: kg }], oldest first. */
+  function load(id, { her, kg, height, log = [] }) {
+    const l = LOADS[id]; if (!l) return null; const step = l[2], kind = l[3] || '', down = (n) => Math.max(step, Math.floor(n / step + 1e-9) * step), last = log[log.length - 1];
+    if (last) {
+      let same = 0; for (let i = log.length - 1; i >= 0 && log[i].v === last.v; i--) same++;
+      if (last.d > 21) return { kg: last.v > step ? Math.min(last.v, down(last.v * .9)) : last.v, kind, why: 'A little lighter, because it has been a while.' };
+      return same >= 3 ? { kg: last.v + step, kind, why: `You have done ${last.v} kg ${same} times, so try a small step up.` } : { kg: last.v, kind, why: 'The same as last time.' };
+    }
+    if (!(kg > 0)) return null;
+    // Extra body weight does not mean extra strength, so a healthy weight for the height is the most that counts.
+    return { kg: down((height ? Math.min(kg, 25 * (height / 100) ** 2) : kg) * l[her ? 1 : 0]), kind, why: 'A careful start, worked out from your stats.', first: true };
+  }
   const lift = (n, s) => ({ name: n, sets: s, weight: true });
   const move = (n, s) => ({ name: n, sets: s });
   const W = {
@@ -25,11 +41,15 @@
     long: { name: 'Long run', min: 75, ex: [move('Easy run', '45 min, add 5 min a week up to 70'), move('Stretch', '5 min')] },
     mob: { name: 'Mobility', min: 30, ex: [move('Hip flexor stretch', '2 × 45 sec each side'), move('Thoracic rotation', '2 × 10 each side'), move('Deep squat hold', '3 × 30 sec'), move('Hamstring stretch', '2 × 45 sec each side')] },
   };
+  // Gentle mat Pilates: no machines, about half an hour.
+  W.pilates = { name: 'Mat Pilates', min: 30, ex: [move('Pelvic curl', '8 slow reps'), move('The hundred', '60 to 100 pumps'), move('Toe taps', '8 each side'), move('Single leg stretch', '8 each side'), move('Side leg lifts', '12 each side'), move('Bird dog', '6 each side, 2 breaths each'), move('Swan', '6 slow reps'), move('Child\u2019s pose', '5 slow breaths')] };
+  W.pilates2 = { name: 'Mat Pilates, spine and core', min: 30, ex: [move('Cat-cow for your back', '8 slow reps'), move('Pelvic curl', '8 slow reps'), move('Roll up', '6 slow reps'), move('Spine stretch forward', '6 slow reps'), move('Swimming', '3 × 20 sec'), move('Side plank', '2 × 20 sec each side'), move('Hip flexor stretch', '45 sec each side'), move('Child\u2019s pose', '5 slow breaths')] };
   // Gym first, then time to shower off and change, then the pool.
   const thenPool = (w) => ({ name: w.name + ', then pool', gym: w, min: w.min + 20 + 30, ex: [...w.ex, move('Shower and change', '20 min'), move('Easy laps', '30 min, rest when you need to')] });
   const GOALS = {
-    all: { label: 'Moderate: gym and pool', days: { 1: W.modA, 3: W.swim, 6: thenPool(W.modB), 0: W.mob } },
-    gym: { label: 'Moderate: gym only', days: { 1: W.modA, 3: W.gymCardio, 6: W.modB, 0: W.mob } },
+    all: { label: 'Moderate: gym and pool', days: { 1: W.modA, 3: W.swim, 6: thenPool(W.modB), 0: W.pilates } },
+    gym: { label: 'Moderate: gym only', days: { 1: W.modA, 3: W.gymCardio, 6: W.modB, 0: W.pilates } },
+    pilates: { label: 'Moderate: mat Pilates and gym', days: { 1: W.pilates, 3: W.modA, 6: W.pilates2, 0: W.mob } },
     health: { label: 'General health', days: { 1: W.fullA, 3: W.easy, 5: W.fullB, 0: W.mob } },
     fat: { label: 'Lose fat', days: { 1: W.fullA, 2: W.easy, 3: W.fullB, 5: W.fullC, 6: W.hard } },
     muscle: { label: 'Build muscle', days: { 1: W.upA, 2: W.loA, 4: W.upB, 5: W.loB } },
@@ -80,7 +100,7 @@
   }
 
   function buildDay(s, d) {
-    const out = [], missed = [], wake = mins(s.wake), bed = mins(s.bed);
+    const hide = s.off || [], out = [], missed = [], wake = mins(s.wake), bed = mins(s.bed);
     const has = (k) => s.life.includes(k);
     const add = (id, cat, title, start, min, note) => out.push({ id, cat, title, start, min, note: note || '' });
     const clear = (a, b) => a >= wake && b <= bed && out.every((x) => b <= x.start || a >= x.start + x.min);
@@ -103,7 +123,7 @@
     } else add('ready', 'rest', 'Breakfast', wake + 60, 30);
 
     const g = GOALS[s.goal].days[d];
-    if (g) {
+    if (g && !hide.includes('fitness')) {
       const room = work ? ws - c - 45 - wake - 15 : 999;
       place('workout', 'fitness', g.name, work ? (room >= g.min ? Math.max(wake + 15, ws - c - 60 - g.min) : we + c + 15) : wake + 105, g.min, 'Open Fitness for the exercises.');
       const gym = g.gym && out.find((b) => b.id === 'workout');
@@ -116,8 +136,9 @@
     if (d === 5 && has('social')) place('social', 'life', 'See friends', 1110, 150, 'Book it by Wednesday.', 1020);
     else place('dinner', 'life', has('family') ? 'Dinner together' : 'Dinner', 1110, 45, '', 1020, bed - 30, true);
     const hustleName = (HUSTLES[s.hustle].titles || {})[d] || (d === 6 ? 'Side hustle, long session' : 'Side hustle');
-    if (d === 2 || d === 4) place('hustle', 'hustle', hustleName, 1170, 90, 'Open Hustle for the next task.');
-    if (d === 6) place('hustle', 'hustle', hustleName, 600, 120, 'Open Hustle for the next task.');
+    const hus = !hide.includes('hustle');
+    if (hus && (d === 2 || d === 4)) place('hustle', 'hustle', hustleName, 1170, 90, 'Open Hustle for the next task.');
+    if (hus && d === 6) place('hustle', 'hustle', hustleName, 600, 120, 'Open Hustle for the next task.');
     if (has('family')) {
       if (d === 3) place('family', 'life', 'Date night or family time', 1170, 105);
       if (d === 6) place('family', 'life', 'Family time', 840, 180);
@@ -150,7 +171,7 @@
       groups.get(k).days.push(d);
     }));
     const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LifeStyle//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:LifeStyle ' + who, 'X-WR-TIMEZONE:' + tz];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Opal//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Opal ' + who, 'X-WR-TIMEZONE:' + tz];
     for (const b of groups.values()) {
       const first = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       while (!b.days.includes(first.getDay())) first.setDate(first.getDate() + 1);
@@ -165,6 +186,6 @@
     L.push('END:VCALENDAR');
     return L.join('\r\n') + '\r\n';
   }
-  const api = { DAYS, DEFAULTS, GOALS, HUSTLES, LIFE, DESK, HABITS, mins, clock, validate, buildDay, buildWeek, toICS };
+  const api = { DAYS, DEFAULTS, GOALS, HUSTLES, LIFE, DESK, HABITS, mins, clock, validate, buildDay, buildWeek, toICS, LOADS, load };
   if (typeof module !== 'undefined') module.exports = api; else root.Plan = api;
 })(this);
