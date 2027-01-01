@@ -12,7 +12,7 @@ $http = function (string $m, string $u, array $h = [], ?string $b = null) use (&
     if (str_contains($u, '/token')) return [200, json_encode(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3600, 'scope' => 'openid https://www.googleapis.com/auth/drive.file',
         'id_token' => 'h.' . b64(json_encode($claims + ['iss' => 'https://accounts.google.com', 'aud' => 'cid', 'exp' => time() + 99, 'nonce' => $nonce, 'email_verified' => true])) . '.s'])];
     if (str_contains($u, '/audio/')) return [200, '{"text":" add milk "}'];
-    if (str_contains($u, 'generativelanguage')) return [200, json_encode(['candidates' => [['content' => ['parts' => [['text' => 'hmm', 'thought' => true], ['text' => "# Beach trip\n## To-dos\n- Book"]]], 'groundingMetadata' => ['searchEntryPoint' => ['renderedContent' => '<div>chips</div>'], 'groundingChunks' => [['web' => ['uri' => 'https://a.test/x', 'title' => 'A']], ['web' => ['uri' => 'javascript:bad', 'title' => 'B']]]]]]])];
+    if (str_contains($u, 'generativelanguage')) return [200, json_encode(['candidates' => [['content' => ['parts' => [['text' => 'hmm', 'thought' => true], ['text' => "# Beach trip\n## To-dos\n- Book"]]], 'groundingMetadata' => ['webSearchQueries' => ['a', 'b', 'c'], 'searchEntryPoint' => ['renderedContent' => '<div>chips</div>'], 'groundingChunks' => [['web' => ['uri' => 'https://a.test/x', 'title' => 'A']], ['web' => ['uri' => 'javascript:bad', 'title' => 'B']]]]]]])];
     if ($u === 'https://ai.test' && str_contains((string) $b, 'planning reports')) return [200, json_encode(['choices' => [['message' => ['content' => "# Beach trip\n## In short\nGo in June.\n## To-dos\n- Book"]]]])];
     if ($u === 'https://ai.test') return [200, json_encode(['choices' => [['message' => ['content' => '{"reply":"Hi","actions":[{"type":"add_task","text":"Milk"},"bad"]}']]]])];
     if ($m === 'POST') return [200, '{"id":"fold"}'];
@@ -90,6 +90,10 @@ $cfg['web_key'] = 'gk';
 $a = json_decode($plan('private', $one)[2], true); ok($a['title'] === 'Beach trip' && $a['private'] === true && end($calls)[1] === 'https://ai.test', 'private question never goes to Google');
 ok(json_decode($ask('GET', '/api/plans', ['cookies' => $two])[2], true)['plans'] === [] && $ask('GET', "/api/plans/$a[id]", ['cookies' => $two])[0] === 404, 'private report hidden from the other person');
 $w = json_decode($plan('web', $two)[2], true); ok(str_contains(end($calls)[1], 'gemini') && str_contains(end($calls)[3], '"google_search":{}') && !str_contains(end($calls)[1], 'gk') && !str_contains($w['report'], 'hmm'), 'web research uses Gemini and keeps the key out of the address');
+ok(web_count($cfg) === 3, 'every search Google ran is counted');
+$was = get($cfg, 'websearch'); put($cfg, 'websearch', ['n' => 4000] + $was); db($cfg)->exec("DELETE FROM lifestyle WHERE name LIKE 'ai-%'"); $n0 = count($calls);
+$lst = json_decode($ask('GET', '/api/plans', ['cookies' => $two])[2], true); ok($plan('web', $two)[0] === 429 && count($calls) === $n0 && $lst['search'] === false && $lst['full'] === true, 'web research stops at 4,000 without asking Google');
+put($cfg, 'websearch', ['month' => '2020-01', 'n' => 4900]); ok(web_count($cfg) === 0, 'a new month starts from zero');
 ok(count($w['sources']) === 1 && $w['suggest'] === '<div>chips</div>', 'only web links count as sources');
 ok($ask('GET', "/api/plans/$w[id]", ['cookies' => $one])[0] === 404 && !str_contains($ask('GET', "/api/plans/$w[id]", ['cookies' => $two])[2], 'a.test'), 'web report only for the person who asked, links not saved');
 $late = get($cfg, 'plans'); foreach ($late as &$x) if ($x['id'] === $w['id']) $x['at'] = '2020-01-01'; unset($x); put($cfg, 'plans', $late); $ask('GET', '/api/plans', ['cookies' => $one]);

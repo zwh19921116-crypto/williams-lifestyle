@@ -15,5 +15,6 @@ return [
     'ai_model' => 'openai/gpt-oss-120b',
     'ai_key' => '',
     'web_key' => '', // Google Gemini key for web research in Planning. Leave empty to keep web research off
+    'web_most' => 4000, // web searches a month before research switches off. Google includes 5,000
     'web_model' => 'gemini-3.5-flash-lite',
 ];
